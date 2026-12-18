@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      viewport-fit=cover + maximum-scale=1: full-bleed on notched phones and
+      stops double-tap pinch-zoom from stealing input from the touch controls.
+      user-scalable=no is required for a first-person shooter.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0d12" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="description"
+      content="BATTLEGROUND ELITE — realistic 3D first-person shooter for Android."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/ui/styles.css" />
+    <title>BATTLEGROUND ELITE</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- WebGL surface. Owned by the engine, never re-created. -->
+      <canvas id="game-canvas"></canvas>
+
+      <!-- ── Loading screen ─────────────────────────────────────────── -->
+      <div id="loading-screen" class="screen" role="status" aria-live="polite">
+        <div class="loading-inner">
+          <div class="loading-logo">BATTLEGROUND<em>ELITE</em></div>
+          <div class="loading-bar">
+            <div id="loading-fill" class="loading-fill"></div>
+          </div>
+          <div id="loading-status" class="loading-status">Initialising…</div>
+        </div>
+      </div>
+
+      <!-- ── Title screen ───────────────────────────────────────────── -->
+      <div id="title-screen" class="screen hidden">
+        <div class="title-inner">
+          <div class="title-kicker">TACTICAL COMBAT OPERATIONS</div>
+          <h1 class="title-logo">
+            BATTLEGROUND<span>ELITE</span>
+          </h1>
+          <div class="title-rule"></div>
+          <button id="play-button" class="btn-primary" type="button">ENTER TRAINING GROUND</button>
+          <div class="title-meta">
+            <span>PHASE 0 · SCAFFOLD</span>
+            <span id="build-version">v0.1.0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── In-game HUD (Phase 0: crosshair + hint only) ───────────── -->
+      <div id="hud" class="hidden" aria-hidden="true">
+        <div id="crosshair" class="crosshair"><i></i><i></i><i></i><i></i></div>
+        <div id="hud-hint" class="hud-hint">DRAG TO LOOK · ARROWS / WASD ALSO WORK</div>
+        <div id="hud-stats" class="hud-stats"></div>
+      </div>
+
+      <!-- Fatal error surface — shown if the engine throws during boot. -->
+      <div id="error-screen" class="screen hidden">
+        <div class="error-inner">
+          <div class="error-title">SYSTEM FAULT</div>
+          <div id="error-message" class="error-message"></div>
+        </div>
+      </div>
+    </div>
+
+    <!--
+      Self-test sink. The headless smoke test (tools/smoke.mjs) loads this page
+      with `?selftest=1`, waits for the engine to report, then reads this
+      element out of `--dump-dom`. It is inert during normal play.
+    -->
+    <pre id="selftest" data-state="idle"></pre>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "appId": "com.battleground.elite",
+  "appName": "Battleground Elite",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

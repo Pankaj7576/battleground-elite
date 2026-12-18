@@ -1,0 +1,33 @@
+{
+  "name": "battleground-elite",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BATTLEGROUND ELITE — realistic 3D mobile FPS (Phase 0 scaffold)",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node node_modules/vite/bin/vite.js",
+    "build": "node node_modules/typescript/bin/tsc --noEmit && node node_modules/vite/bin/vite.js build",
+    "preview": "node node_modules/vite/bin/vite.js preview --host 0.0.0.0",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
+    "check": "node node_modules/typescript/bin/tsc --noEmit",
+    "test": "node --test tests/unit/",
+    "test:smoke": "node tools/smoke.mjs",
+    "test:all": "npm run typecheck && npm test && npm run test:smoke",
+    "cap:add": "node node_modules/@capacitor/cli/bin/capacitor add android",
+    "cap:sync": "node node_modules/@capacitor/cli/bin/capacitor sync android",
+    "cap:copy": "node node_modules/@capacitor/cli/bin/capacitor copy android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.4.1"
+  }
+}
