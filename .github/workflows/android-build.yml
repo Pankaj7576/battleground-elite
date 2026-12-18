@@ -1,0 +1,146 @@
+name: Android Build
+
+# BATTLEGROUND ELITE — CI
+#
+# Two jobs:
+#   test  — typecheck + unit tests + production build + headless WebGL smoke test
+#   build — packages the verified build into a debug APK (needs Java/Android SDK)
+#
+# The APK job depends on `test`, so a broken render path never produces an
+# installable artifact.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Typecheck, unit tests, smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      # The smoke test self-calibrates: it probes whether the runner can
+      # execute WebGL draws at all, then enforces only the checks that the
+      # environment is actually capable of failing.
+      - name: Headless WebGL smoke test
+        run: npm run test:smoke
+
+      - name: Upload web bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: battleground-elite-web
+          path: dist/
+          retention-days: 7
+
+  build:
+    name: Build Android debug APK
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK packages
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            echo "Android sdkmanager not found under $SDK_ROOT" >&2
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Production build
+        run: npm run build
+
+      - name: Sync Capacitor
+        run: npm run cap:sync
+
+      # Guard: the APK must ship landscape. This fails the build rather than
+      # silently producing a portrait game if the manifest is ever regenerated.
+      - name: Verify landscape orientation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, sys
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if not manifest.is_file():
+              sys.exit(f"AndroidManifest.xml missing: {manifest}")
+
+          text = manifest.read_text()
+          activity = re.search(r"<activity\b[^>]*android:name=\"\.MainActivity\"[^>]*>", text, re.S)
+          if not activity:
+              sys.exit("MainActivity <activity> block not found")
+
+          tag = activity.group(0)
+          if 'android:screenOrientation="landscape"' not in tag:
+              sys.exit("MainActivity is not locked to landscape")
+
+          print("OK: MainActivity locked to landscape")
+          PY
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Report APK size
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh "$APK"
+          echo "APK size: $(du -h "$APK" | cut -f1)"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: battleground-elite-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
